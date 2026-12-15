@@ -143,7 +143,11 @@ var Salas = (() => {
     back: "$back",
     leave: "$leave",
     /** Voto para tirar alguém da mesa: data = { player, vote: true | false }. */
-    kick: "$kick"
+    kick: "$kick",
+    /** A mesa vai para outro jogo: data = { game, code }. Sem `game`, cancela a troca. */
+    goto: "$goto",
+    /** Quem organiza passa o papel para outra pessoa: data = { player }. */
+    host: "$host"
   };
   function kickVotesNeeded(eligible) {
     if (eligible <= 1) return 1;
@@ -160,6 +164,8 @@ var Salas = (() => {
   var Roster = class {
     constructor() {
       this.list = [];
+      /** Quem recebeu a organização ($host), se alguém passou. */
+      this.chosenHost = null;
     }
     get(id) {
       return id ? this.list.find((p) => p.id === id) : void 0;
@@ -178,10 +184,12 @@ var Salas = (() => {
     }
     /**
      * Quem "manda" na sala (começar partida, mudar opções): o primeiro a chegar que ainda está
-     * participando. Se essa pessoa sair ou ficar ausente, a vez passa sozinha para a próxima.
+     * participando. Se essa pessoa sair ou ficar ausente, a vez passa sozinha para a próxima. Quem
+     * organiza também pode passar o papel: aí é quem recebeu, enquanto estiver participando.
      */
     host() {
       var _a;
+      if (this.isPresent(this.chosenHost)) return this.get(this.chosenHost);
       return (_a = this.present()[0]) != null ? _a : this.active()[0];
     }
     byName(name) {
@@ -232,7 +240,7 @@ var Salas = (() => {
   }
   var messageOf = (e) => e instanceof Error && e.message || "N\xE3o deu certo.";
   function derive(game, events) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
     const sorted = [...events].sort(compareEvents);
     const out = {
       created: false,
@@ -243,7 +251,9 @@ var Salas = (() => {
       roster: new Roster(),
       rejected: /* @__PURE__ */ new Map(),
       rejectedCodes: /* @__PURE__ */ new Map(),
-      kickVotes: /* @__PURE__ */ new Map()
+      kickVotes: /* @__PURE__ */ new Map(),
+      goto: null,
+      hostPass: null
     };
     const { roster } = out;
     let order = 0;
@@ -344,6 +354,30 @@ var Salas = (() => {
               out.kickVotes.delete(target.id);
             } else if (votes.size) out.kickVotes.set(target.id, [...votes]);
             else out.kickVotes.delete(target.id);
+            break;
+          }
+          case SYSTEM.host: {
+            if (((_l = roster.host()) == null ? void 0 : _l.id) !== ev.by) throw new SalaError("S\xF3 quem organiza a sala pode passar a organiza\xE7\xE3o.", "not_allowed");
+            const target = roster.get((_m = ev.data) == null ? void 0 : _m.player);
+            if (!target || !roster.isPresent(target.id)) throw new SalaError("Essa pessoa n\xE3o est\xE1 na sala agora.", "noop");
+            if (target.id === ev.by) throw new SalaError("Voc\xEA j\xE1 organiza a sala.", "noop");
+            roster.chosenHost = target.id;
+            out.hostPass = { id: ev.id, ts: ev.ts, by: ev.by, to: target.id };
+            break;
+          }
+          case SYSTEM.goto: {
+            const me = roster.get(ev.by);
+            if (!me || me.left) throw new SalaError("Voc\xEA n\xE3o est\xE1 nesta sala.", "not_joined");
+            const { game: to, code } = (_n = ev.data) != null ? _n : {};
+            const cancels = to === void 0 || to === null;
+            if (((_o = roster.host()) == null ? void 0 : _o.id) !== me.id && !(cancels && ((_p = out.goto) == null ? void 0 : _p.by) === me.id)) throw new SalaError("Quem organiza a sala \xE9 quem troca de jogo.", "not_allowed");
+            if (cancels) {
+              out.goto = null;
+              break;
+            }
+            if (typeof to !== "string" || !/^[a-z0-9-]{1,40}$/.test(to)) throw new SalaError("Jogo desconhecido.", "game");
+            if (typeof code !== "string" || !/^[A-Z0-9]{0,12}$/.test(code)) throw new SalaError("C\xF3digo de sala inv\xE1lido.", "code");
+            out.goto = { id: ev.id, ts: ev.ts, by: ev.by, game: to, code };
             break;
           }
           default: {
@@ -728,6 +762,7 @@ var Salas = (() => {
       this.maxTs = 0;
       this.lastSeen = /* @__PURE__ */ new Map();
       this.onlineIds = /* @__PURE__ */ new Set();
+      this.heard = /* @__PURE__ */ new Map();
       this.lastHere = 0;
       this.lastHelloAt = 0;
       this.startedAt = 0;
@@ -799,6 +834,14 @@ var Salas = (() => {
     }
     isOnline(playerId) {
       return this.onlineIds.has(playerId);
+    }
+    /**
+     * Quando este aparelho ouviu esse jogador na sala pela última vez (hora daqui), ou null. Diferente de
+     * `online`, não conta quem só não deu tempo de sumir (ex.: logo depois de a tela ser desbloqueada).
+     */
+    heardFrom(playerId) {
+      var _a;
+      return (_a = this.heard.get(playerId)) != null ? _a : null;
     }
     /** Há quanto tempo não temos sinal desse jogador (ms), ou null se está online. */
     silentFor(playerId) {
@@ -902,6 +945,30 @@ var Salas = (() => {
         needed: kickVotesNeeded(eligible.length),
         mine: !!this.me && voters.includes(this.me)
       };
+    }
+    /**
+     * Passa a organização da sala para outra pessoa (só quem organiza, e só com conexão: guardada para
+     * depois, ela entraria no log antes do que os outros fizeram nesse meio tempo, e desfaria).
+     */
+    passHost(playerId) {
+      if (this.statusValue !== "online") throw new SalaError("Sem conex\xE3o. Tente de novo quando voltar.", "offline");
+      this.commit(this.makeEvent(SYSTEM.host, { player: playerId }, this.requireMe()));
+    }
+    /**
+     * Leva a mesa para outro jogo (só quem organiza). Todos os aparelhos recebem `RoomView.goto`; quem
+     * estava com a tela bloqueada recebe ao voltar. `code` é a sala nova, vazio se for num celular só.
+     */
+    goTo(game, code = "") {
+      this.commit(this.makeEvent(SYSTEM.goto, { game, code }, this.requireMe()));
+      return this.derived.goto;
+    }
+    /** Espera pelo menos `ms` antes de dizer que a sala não existe (ex.: quem vai criá-la está chegando). */
+    waitAtLeast(ms) {
+      this.missingAfterMs = Math.max(this.missingAfterMs, ms);
+    }
+    /** Desiste da troca de jogo. */
+    cancelGoTo() {
+      if (this.derived.goto) this.commit(this.makeEvent(SYSTEM.goto, {}, this.requireMe()));
     }
     /** Sai da sala: os outros deixam de esperar por mim e este aparelho esquece quem eu era. */
     leave() {
@@ -1080,6 +1147,8 @@ var Salas = (() => {
         found: this.foundValue,
         online: this.onlineIds,
         removed: this.removed,
+        goto: this.derived.goto,
+        hostPass: this.derived.hostPass,
         outdated: typeof this.game.version === "number" && this.derived.version !== null && this.derived.version !== this.game.version
       };
     }
@@ -1140,11 +1209,13 @@ var Salas = (() => {
       if (msg.from === this.clientId) return;
       if (msg.t === "here" && typeof msg.pid === "string") {
         this.lastSeen.set(msg.pid, Date.now());
+        this.heard.set(msg.pid, Date.now());
         this.refreshPresence(true);
         return;
       }
       if (msg.t === "bye" && typeof msg.pid === "string") {
         this.lastSeen.set(msg.pid, Date.now() - this.timing.hereTtlMs - 1);
+        this.heard.delete(msg.pid);
         this.refreshPresence(true);
         return;
       }
@@ -1340,7 +1411,7 @@ var Salas = (() => {
   }
 
   // lib/src/index.ts
-  var VERSION = "1.0.0";
+  var VERSION = "1.2.0";
   return __toCommonJS(index_exports);
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Salas;

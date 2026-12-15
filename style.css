@@ -587,7 +587,7 @@ body.has-placa { overflow: hidden; }
 .sheet-lead { color: var(--ink-soft); font-size: 15px; }
 .sheet .btn-line { border-color: var(--ink); color: var(--ink); }
 .kick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.kick-list li { display: flex; align-items: center; gap: 10px; }
+.kick-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .kick-name { flex: 1; display: grid; font-weight: 800; }
 .kick-name small { font-weight: 700; color: var(--ink-soft); }
 .kick-btn { padding: 8px 12px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-weight: 800; font-size: 14px; }
@@ -637,3 +637,8 @@ dialog.ask-dialog::backdrop { background: rgba(20, 30, 15, .65); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* convidar e trocar de jogo, lado a lado */
+.convite { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.convite .btn { width: 100%; margin: 0; }
+.troca .btn { width: 100%; }
