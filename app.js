@@ -35,7 +35,7 @@
   // (link aberto dentro de outro app) e a pergunta some sem a pessoa conseguir responder.
   // A resposta só vale para o momento da pergunta: se a partida andou enquanto a caixa estava
   // aberta, o "Sim" não faz nada (a ação sairia carimbada com a fase nova).
-  // anyPhase: perguntas que não dependem da fase (sair, tirar alguém).
+  // anyPhase: perguntas que não dependem da fase (sair, encerrar).
   function ask(message, okLabel = 'Sim', { anyPhase = false, noLabel = 'Cancelar' } = {}) {
     const at = phaseKey();
     return new Promise((resolve) => {
@@ -76,7 +76,6 @@
   }
 
   const basePath = location.pathname.replace(/index\.html$/, '');
-  const passaBtn = (id) => (window.Mesa ? Mesa.botaoPassa(id, 'kick-btn') : ''); // "Passar a organização", só para quem organiza
   const trocaBtn = (cls) => (window.Mesa ? Mesa.botao(cls) : ''); // "Trocar de jogo"
   const inviteUrl = (code) => `${location.origin}${basePath}?sala=${code}`;
 
@@ -109,13 +108,25 @@
     return opts;
   }
 
+  /** Botões do jogo na aba "Mesa": quem organiza pode encerrar a partida. */
+  function tableOptions() {
+    const st = S.state;
+    if (!st || st.me !== st.hostId || !['answer', 'show', 'compare', 'result'].includes(st.phase)) return [];
+    return [{
+      texto: 'Encerrar a partida',
+      async faz() {
+        if (await ask('Encerrar a partida agora? A pergunta em andamento não conta.', 'Encerrar', { anyPhase: true })) act('finish');
+      },
+    }];
+  }
+
   function openRoom(code, joining) {
     closeRoom();
     const room = new Salas.Room(GAME, code, roomOptions());
     S.room = room;
     S.joining = joining || null;
     room.subscribe(onRoomChange);
-    if (window.Mesa) Mesa.conecta(GAME.id, room, { convite: inviteUrl(room.code) });
+    if (window.Mesa) Mesa.conecta(GAME.id, room, { convite: inviteUrl(room.code), opcoes: tableOptions });
     room.start().catch((e) => {
       if (S.room === room) goHome('', e.message);
     });
@@ -132,7 +143,6 @@
     S.state = null;
     S.joining = null;
     S.claim = null;
-    S.peopleOpen = false;
   }
 
   function goHome(code, error) {
@@ -589,56 +599,12 @@
         <button class="roomchip" data-action="share" aria-label="Sala ${h(st.code)}. Tocar para enviar convite">Sala <b>${h(st.code)}</b></button>
         ${offline ? '<span class="conn">Reconectando…</span>' : ''}
         <span class="top-actions">
-          <button class="leave" data-action="people" aria-expanded="${S.peopleOpen}">Pessoas</button>
           <button class="leave" data-action="leave">Sair</button>
         </span>
       </header>
       ${S.room && S.room.current.outdated ? '<div class="banner"><span>Este celular está com outra versão do jogo.</span> <button class="link" data-action="reload">Recarregar</button></div>' : ''}
-      ${kickBanners(st)}
       ${inGame ? progressView(st) + pastoView(st) : ''}
-      ${body}
-      ${S.peopleOpen ? peopleSheet(st) : ''}`;
-  }
-
-  // ---------- tirar alguém da mesa (votação) ----------
-
-  /** Votação em andamento em que eu ainda não votei: aviso para a mesa decidir junto. */
-  function kickBanners(st) {
-    if (!S.room) return '';
-    return st.players
-      .filter((p) => p.id !== st.me)
-      .map((p) => ({ p, k: S.room.kickStatus(p.id) }))
-      .filter(({ k }) => k.votes > 0 && !k.mine)
-      .map(({ p, k }) => `<div class="banner"><span>Votação para tirar <b>${h(p.name)}</b> da mesa: ${k.votes} de ${k.needed}.</span> <button class="link" data-action="kick" data-id="${h(p.id)}" data-vote="true">Votar também</button></div>`)
-      .join('');
-  }
-
-  function peopleSheet(st) {
-    const others = st.players.filter((p) => p.id !== st.me);
-    const fresh = S.peopleFresh;
-    S.peopleFresh = false;
-    const isHost = st.me === st.hostId;
-    const inGame = ['answer', 'show', 'compare', 'result'].includes(st.phase);
-    return `
-      <div class="sheet-bg" data-action="peopleClose"></div>
-      <section class="sheet${fresh ? ' fresh' : ''}" role="dialog" aria-label="Pessoas na mesa">
-        <h3>Pessoas na mesa</h3>
-        <p class="sheet-lead">Alguém foi embora ou o celular sumiu? A mesa vota: a pessoa sai com os votos de metade da mesa (pelo menos 2).</p>
-        <ul class="kick-list">
-          ${others.length ? others.map((p) => {
-            const k = S.room.kickStatus(p.id);
-            const status = [p.id === st.hostId ? 'organiza' : '', p.away ? 'ausente' : p.online ? '' : 'sem conexão'].filter(Boolean).join(', ');
-            return `
-              <li>
-                ${dot(p)}
-                <span class="kick-name">${h(p.name)}${status ? `<small>${status}</small>` : ''}${k.votes ? `<small>${k.votes} de ${k.needed} votos para sair</small>` : ''}</span>
-                <button class="kick-btn${k.mine ? ' on' : ''}" data-action="kick" data-id="${h(p.id)}" data-vote="${!k.mine}">${k.mine ? 'Desfazer voto' : 'Votar para tirar'}</button>${passaBtn(p.id)}
-              </li>`;
-          }).join('') : '<li class="kick-empty">Só você por aqui.</li>'}
-        </ul>
-        ${isHost && inGame ? `<button class="btn btn-line" data-action="finish">Encerrar a partida agora</button>` : ''}
-        <button class="btn btn-line" data-action="peopleClose">Fechar</button>
-      </section>`;
+      ${body}`;
   }
 
   // ---------- render ----------
@@ -819,27 +785,6 @@
         goHome();
         break;
       }
-      case 'people':
-        S.peopleOpen = !S.peopleOpen;
-        S.peopleFresh = S.peopleOpen; // anima só ao abrir (a tela redesenha a cada novidade da sala)
-        render();
-        break;
-      case 'peopleClose':
-        S.peopleOpen = false;
-        render();
-        break;
-      case 'kick': {
-        const p = byId(st, el.dataset.id);
-        if (!p) return;
-        const yes = el.dataset.vote === 'true';
-        if (yes && !(await ask(`Votar para tirar ${p.name} da mesa?`, 'Sim', { anyPhase: true }))) return;
-        try {
-          if (S.room.voteKick(p.id, yes)) toast(`${p.name} saiu da mesa.`);
-        } catch (err) {
-          toast(err.message);
-        }
-        break;
-      }
       case 'cancelSearch':
         goHome(S.room ? S.room.code : '');
         break;
@@ -922,12 +867,6 @@
       case 'count': {
         if (!(await ask('Contar a manada assim? Depois não dá para mexer nos cercados.', 'Contar'))) return;
         act('count', { rev: S.state.rev });
-        break;
-      }
-      case 'finish': {
-        if (!(await ask('Encerrar a partida agora? A pergunta em andamento não conta.', 'Sim', { anyPhase: true }))) return;
-        S.peopleOpen = false;
-        act('finish');
         break;
       }
       case 'next':

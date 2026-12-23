@@ -21,7 +21,7 @@ Site 100% estático (GitHub Pages). A partida não mora em nenhum celular espec�
 - entrar com o mesmo nome em outro celular pergunta "é você?" e continua de onde parou;
 - quem organiza pode sair: a próxima pessoa que chegou assume;
 - quem some por mais de um minuto fica "ausente" e o jogo não fica esperando por essa pessoa;
-- em **Pessoas**, a mesa pode votar para tirar alguém: sai com os votos de metade da mesa (pelo menos 2).
+- na aba **Mesa**, dá para votar e tirar alguém: sai com os votos de metade da mesa (pelo menos 2).
 
 | Arquivo | O que faz |
 |---|---|

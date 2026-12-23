@@ -85,7 +85,7 @@ button { cursor: pointer; }
   text-underline-offset: 4px;
   text-decoration-color: rgba(255, 255, 255, .5);
 }
-.panel .link, .sheet .link { color: var(--ink); text-decoration-color: rgba(43, 29, 20, .35); }
+.panel .link { color: var(--ink); text-decoration-color: rgba(43, 29, 20, .35); }
 
 /* ---------- campos ---------- */
 
@@ -560,39 +560,6 @@ body.has-placa { overflow: hidden; }
 .waiting-text { display: grid; place-items: center; min-height: 56px; padding: 0 14px; border-radius: 14px; background: rgba(0, 0, 0, .18); text-align: center; font-weight: 800; color: var(--on-grass-soft); }
 .dots::after { content: ''; animation: dots 1.4s steps(4) infinite; }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
-
-/* ---------- pessoas (folha) ---------- */
-
-.sheet-bg { position: fixed; inset: 0; z-index: 20; background: rgba(20, 30, 15, .55); }
-.sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 21;
-  max-width: 560px;
-  margin: 0 auto;
-  max-height: 85dvh;
-  overflow: auto;
-  display: grid;
-  gap: 12px;
-  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
-  border-radius: 22px 22px 0 0;
-  background: var(--paper);
-  color: var(--ink);
-}
-.sheet.fresh { animation: sheet .3s var(--ease-out); }
-@keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
-.sheet h3 { font-family: var(--font-title); font-weight: 400; font-size: 26px; }
-.sheet-lead { color: var(--ink-soft); font-size: 15px; }
-.sheet .btn-line { border-color: var(--ink); color: var(--ink); }
-.kick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.kick-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.kick-name { flex: 1; display: grid; font-weight: 800; }
-.kick-name small { font-weight: 700; color: var(--ink-soft); }
-.kick-btn { padding: 8px 12px; border-radius: 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-weight: 800; font-size: 14px; }
-.kick-btn.on { background: var(--barn); color: #fff; }
-.kick-empty { color: var(--ink-soft); }
 
 /* ---------- aviso ---------- */
 
