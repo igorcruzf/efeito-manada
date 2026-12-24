@@ -26,7 +26,7 @@
   const MAX_ANSWER = 40;
   const IN_GAME = ['answer', 'show', 'compare', 'result'];
   const MODES = ['mesa', 'online'];
-  const RULES = 1;
+  const RULES = 2;
   const COLORS = ['#FFD84D', '#7FE3B8', '#FF9CC2', '#8FCBFF', '#FFB36B', '#C7A6FF', '#B6E86A', '#FF8C7A', '#6FE0E8', '#F2C2FF', '#E8D9A0', '#A8F0D8', '#F7A8A8', '#9FD3FF', '#D8F28A', '#FFC9E0', '#B5B9FF', '#FFE08A', '#9CE6C6', '#E0B8FF'];
 
   // Palavras que não mudam a resposta: "O Flamengo" é "Flamengo", "uma pizza de calabresa" é
@@ -140,10 +140,17 @@
     st.phase = 'answer';
   }
 
+  /** O fim. A classificação é de quem estava na sala nesta hora: entrar ou sair depois não muda quem venceu. */
+  function endMatch(st, ctx, early = false) {
+    st.step += 1;
+    st.phase = 'end';
+    st.early = early; // encerrada antes da última pergunta: ninguém vence
+    st.ranked = ctx.roster.active().map((p) => p.id);
+  }
+
   function endOrNext(st, ctx) {
     if (st.round >= st.rounds || !st.deck.length) {
-      st.step += 1;
-      st.phase = 'end';
+      endMatch(st, ctx);
       return;
     }
     startRound(st, ctx);
@@ -395,9 +402,7 @@
             if (!isHost(ctx, pid)) fail('Só quem organiza a sala encerra a partida.');
             if (!IN_GAME.includes(st.phase)) fail('Não tem partida rolando.');
             st.lastCowed = [];
-            st.step += 1;
-            st.phase = 'end';
-            return;
+            return endMatch(st, ctx, st.phase !== 'result' || (st.round < st.rounds && st.deck.length > 0));
           }
           default:
             fail('Ação desconhecida.');
@@ -415,6 +420,16 @@
     const ph = st.phase;
     const host = roster.host();
     const q = (i) => (i == null || !questions ? null : questions[i]);
+    const card = (p) => ({
+      id: p.id,
+      name: p.name,
+      color: st.colors[p.id] || COLORS[0],
+      online: isOnline(p.id),
+      away: p.away,
+      cows: st.cows[p.id] || 0,
+      answered: Boolean(st.answers[p.id]),
+      marked: ph === 'show' && Boolean(st.marks[p.id]),
+    });
     const view = {
       me: pid,
       hostId: host ? host.id : null,
@@ -427,19 +442,11 @@
       roundOptions: ROUND_OPTIONS,
       minPlayers: MIN_PLAYERS,
       deckLeft: st.deck.length,
-      players: roster.active().map((p) => ({
-        id: p.id,
-        name: p.name,
-        color: st.colors[p.id] || COLORS[0],
-        online: isOnline(p.id),
-        away: p.away,
-        cows: st.cows[p.id] || 0,
-        answered: Boolean(st.answers[p.id]),
-        marked: ph === 'show' && Boolean(st.marks[p.id]),
-      })),
+      players: roster.active().map(card),
       lastCowed: st.lastCowed || [],
       history: st.history.map((e) => ({ ...e, question: q(e.question) })),
     };
+    if (ph === 'end') Object.assign(view, { early: st.early, ranked: roster.list.filter((p) => st.ranked.includes(p.id)).map(card) });
     if (ph === 'lobby' || ph === 'end') return view;
 
     view.question = q(st.question);

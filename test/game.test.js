@@ -319,3 +319,48 @@ test('chave: letra sozinha no fim conta; plurais em -zes', () => {
   assert.equal(answerKey('luzes'), answerKey('luz'));
   assert.equal(answerKey('A Bahia'), answerKey('bahia'));
 });
+
+test('quem estava ausente no começo ganha uma vaquinha por pergunta que passou', () => {
+  const t = table(['Ana', 'Bia', 'Caio', 'Duda']);
+  t.push('$away', 'ana', { player: 'duda' });
+  t.act('ana', 'start');
+  t.answerAll({ ana: 'x', bia: 'x', caio: 'y' });
+  t.count();
+  t.push('$back', 'duda', {});
+  assert.equal(t.st.cows.duda, 1, 'sem ter jogado, não fica na frente');
+});
+
+test('encerrada antes da última pergunta, ninguém vence; na última já contada, vale', () => {
+  const t = table(['Ana', 'Bia', 'Caio']);
+  t.act('ana', 'setRounds', { rounds: 10 });
+  const question = () => {
+    t.answerAll({ ana: 'x', bia: 'x', caio: 'y' });
+    t.count();
+  };
+  t.act('ana', 'start');
+  question();
+  t.act('ana', 'finish');
+  assert.equal(t.view('bia').early, true);
+  assert.equal(t.st.history.length, 1, 'a pergunta contada continua na lista');
+  t.act('ana', 'restart');
+  for (let r = 1; r < 10; r++) {
+    question();
+    t.act('bia', 'next');
+  }
+  question();
+  t.act('ana', 'finish');
+  assert.equal(t.view('bia').early, false);
+});
+
+test('quem entra ou sai depois do fim não muda a classificação', () => {
+  const t = table(['Ana', 'Bia', 'Caio', 'Duda']);
+  t.act('ana', 'start');
+  t.act('ana', 'finish');
+  const ranked = () => t.view('bia').ranked.map((p) => p.id).sort();
+  const atTheEnd = ranked();
+  assert.deepEqual(atTheEnd, [...t.ids].sort());
+  t.push('$join', 'zeca', { name: 'Zeca' });
+  t.push('$leave', 'ana', { player: 'ana' });
+  assert.deepEqual(ranked(), atTheEnd);
+  assert.ok(t.view('bia').players.some((p) => p.id === 'zeca'), 'mas já está na sala para a próxima');
+});
