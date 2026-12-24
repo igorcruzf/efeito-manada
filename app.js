@@ -25,6 +25,7 @@
     },
     key: screenKey,
     home: homeView,
+    rules,
     screen: gameView,
     needsMe: (st) => st.phase === 'answer' && !st.myAnswer,
     before,
@@ -144,6 +145,19 @@
 
   // ---------- telas ----------
 
+  /** As regras: na tela inicial e na aba "Mesa", no meio da partida, onde todo mundo já entrou na sala. */
+  function rules(home) {
+    return `
+      <ol class="steps">
+        ${home ? '<li><span>Cada pessoa abre o site no próprio celular e entra na mesma sala. Precisa de 3 ou mais.</span></li>' : ''}
+        <li><span>Sai uma pergunta, tipo “Qual o melhor sabor de pizza?”. Cada um escreve em segredo a resposta que acha que <b>a maioria</b> vai dar.</span></li>
+        <li><span>Quando todo mundo respondeu, cada um vira o celular deitado e mostra a resposta para a mesa.</span></li>
+        <li><span>A resposta mais popular é a manada. Quem ficou fora dela leva uma vaquinha ${COW}: qualquer um dá, no próprio celular. Se der empate no topo, ninguém leva.</span></li>
+        <li><span>No fim, quem tiver <b>menos vaquinhas</b> vence.</span></li>
+      </ol>
+      <p class="howto-note">Prefere sem mostrar os celulares? Na sala, escolha <b>Tudo online</b>: o app põe as respostas em cercados, vocês arrastam as que querem dizer a mesma coisa (“muçarela” e “mussarela”) e ele conta a manada.</p>`;
+  }
+
   function homeView() {
     return `
       <header class="hero">
@@ -153,17 +167,7 @@
       </header>
       ${resumeBox()}
       ${homeForm()}
-      <details class="howto">
-        <summary>Como se joga</summary>
-        <ol class="steps">
-          <li><span>Cada pessoa abre o site no próprio celular e entra na mesma sala. Precisa de 3 ou mais.</span></li>
-          <li><span>Sai uma pergunta, tipo “Qual o melhor sabor de pizza?”. Cada um escreve em segredo a resposta que acha que <b>a maioria</b> vai dar.</span></li>
-          <li><span>Quando todo mundo respondeu, cada um vira o celular deitado e mostra a resposta para a mesa.</span></li>
-          <li><span>A resposta mais popular é a manada. Quem ficou fora dela leva uma vaquinha ${COW}: qualquer um dá, no próprio celular. Se der empate no topo, ninguém leva.</span></li>
-          <li><span>No fim, quem tiver <b>menos vaquinhas</b> vence.</span></li>
-        </ol>
-        <p class="howto-note">Prefere sem mostrar os celulares? Na sala, escolha <b>Tudo online</b>: o app põe as respostas em cercados, vocês arrastam as que querem dizer a mesma coisa (“muçarela” e “mussarela”) e ele conta a manada.</p>
-      </details>
+      <details class="howto"><summary>Como se joga</summary>${rules(true)}</details>
       <a class="igoteca-link" href="https://igorcruzf.github.io/">Mais jogos na <b>Igoteca</b></a>`;
   }
 
