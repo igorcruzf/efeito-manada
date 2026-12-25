@@ -1,6 +1,6 @@
 # Efeito manada
 
-Jogo de grupo para jogar presencialmente, cada pessoa no seu celular. De 3 a 20 pessoas.
+Jogo de grupo para jogar presencialmente, cada pessoa no seu celular. De 3 pessoas para cima, sem limite.
 
 1. Sai uma pergunta, tipo “Qual o melhor sabor de pizza?”. Cada um escreve em segredo a resposta que acha que **a maioria** vai dar (não a que acha certa).
 2. Quando todo mundo respondeu, a resposta mais popular é a **manada**. Quem ficou fora dela ganha uma vaquinha 🐄. Se der empate no topo, não tem manada e ninguém ganha.

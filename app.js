@@ -92,11 +92,20 @@
       </div>`;
   }
 
-  // Pasto: cada pessoa é uma bolinha com a inicial, e embaixo as vaquinhas que já ganhou.
+  const TWO_LINES = 20; // bolinhas que cabem em duas fileiras
+
+  // Pasto: cada pessoa é uma bolinha com a inicial, e embaixo as vaquinhas que já ganhou. Se não couber, aparecem primeiro
+  // você, quem ainda pensa e quem acabou de ganhar vaquinha, e o resto vira um número. A aba "Mesa" tem todo mundo.
   function pastoView(st) {
     const answering = st.phase === 'answer';
     const got = st.phase === 'result' ? st.last.cowed : [];
-    const people = st.players.map((p) => {
+    let shown = st.players;
+    if (shown.length > TWO_LINES) {
+      const place = (p) => (p.id === st.me ? 0 : answering && !p.answered && !p.away ? 1 : got.includes(p.id) ? 1 : 2);
+      shown = [...shown].sort((a, b) => place(a) - place(b)).slice(0, TWO_LINES - 1);
+    }
+    const hidden = st.players.length - shown.length;
+    const people = shown.map((p) => {
       const doing = !answering ? '' : p.answered ? ', respondeu' : p.away ? ', ausente' : ', pensando';
       const label = h(`${p.name}${p.id === st.me ? ' (você)' : ''}, ${cowsText(p.cows)}${doing}`);
       const cls = [p.online ? '' : 'off', answering && !p.answered ? 'pending' : '', got.includes(p.id) ? 'got' : '', p.id === st.me ? 'me' : ''].filter(Boolean).join(' ');
@@ -106,7 +115,7 @@
     const total = st.players.filter((p) => p.answered || !p.away).length;
     return `
       <div class="pasto">
-        <ul aria-label="Jogadores e vaquinhas">${people.join('')}</ul>
+        <ul aria-label="Jogadores e vaquinhas">${people.join('')}${hidden ? `<li class="more" aria-label="e mais ${plural(hidden, 'pessoa', 'pessoas')}"><b>+${hidden}</b><span></span></li>` : ''}</ul>
         ${answering ? `<p><b>${done}</b> de ${total} ${done === 1 ? 'respondeu' : 'responderam'}</p>` : ''}
       </div>`;
   }
@@ -189,8 +198,8 @@
         </div>
         <div class="block">
           <p class="section-title">${plural(st.players.length, 'pessoa', 'pessoas')} na sala</p>
-          <ul class="people">${st.players
-            .map((p) => `<li class="${p.online && !p.away ? '' : 'off'}">${dot(p)}${h(p.name)}<span class="meta">${[p.id === st.me ? 'você' : '', p.id === st.hostId ? 'organiza' : '', p.away ? 'ausente' : p.online ? '' : 'sem conexão'].filter(Boolean).join(', ')}</span></li>`)
+          <ul class="people${st.players.length > TWO_LINES ? ' many-people' : ''}">${st.players
+            .map((p) => `<li class="${p.online && !p.away ? '' : 'off'}">${dot(p)}<span class="who">${h(p.name)}</span><span class="meta">${[p.id === st.me ? 'você' : '', p.id === st.hostId ? 'organiza' : '', p.away ? 'ausente' : p.online ? '' : 'sem conexão'].filter(Boolean).join(', ')}</span></li>`)
             .join('')}</ul>
         </div>
       </section>
@@ -296,7 +305,7 @@
       pasto: false, // quem respondeu o quê já está nos cercados
       title: 'Abram a porteira',
       lead,
-      piece: `${sign(st.question)}<div class="pens">${st.groups.map((g) => penView(st, g)).join('')}</div>`,
+      piece: `${sign(st.question)}<div class="pens${st.groups.reduce((n, g) => n + g.answers.length, 0) > TWO_LINES ? ' crowd' : ''}">${st.groups.map((g) => penView(st, g)).join('')}</div>`,
       buttons: st.inRound
         ? `
           <div class="gate">
@@ -382,7 +391,9 @@
       // Na mesa a rodada fecha e a próxima já começa: avisa quem levou vaquinha.
       if (old && old.phase === 'show' && st.history.length > old.history.length) {
         const names = st.lastCowed.map((id) => (id === st.me ? 'você' : nameOf(st, id)));
-        toast(names.length ? `${COW} +1 para ${names.join(', ')}` : 'Ninguém levou vaquinha');
+        // com muita gente, os nomes cobririam a tela: a conta de cada um está na aba "Mesa"
+        const who = names.length <= 6 ? names.join(', ') : names.includes('você') ? `você e mais ${names.length - 1} pessoas` : `${names.length} pessoas`;
+        toast(names.length ? `${COW} +1 para ${who}` : 'Ninguém levou vaquinha');
       }
       S.showTab = 'placa';
       S.pick = null;

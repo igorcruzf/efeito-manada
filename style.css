@@ -219,6 +219,7 @@ button { cursor: pointer; }
 .pasto ul:has(> :nth-child(10)) li { gap: 0; min-width: 24px; font-size: 11px; }
 .pasto ul:has(> :nth-child(10)) .dot { width: 22px; height: 22px; font-size: 11px; }
 .pasto ul:has(> :nth-child(10)) .got > :last-child { padding: 0 2px; }
+.pasto ul .more { align-content: start; line-height: 22px; color: var(--on-grass); }
 
 .painel h2 { margin-top: 8px; font-family: var(--font-title); font-weight: 400; font-size: clamp(22px, 6.2vw, 30px); line-height: 1.08; }
 .painel .lead { margin-top: 6px; font-size: 15px; line-height: 1.35; }
@@ -311,6 +312,8 @@ button { cursor: pointer; }
 }
 /* muitos cercados: a lista rola, e a resposta do tamanho do texto deixa lugar para o dedo */
 .pens:has(> :nth-child(7)) .ans { flex: 0 1 auto; min-width: 92px; }
+/* mais de vinte respostas: todas baixinhas, para rolar menos */
+.pens.crowd .ans { min-height: 44px; font-size: clamp(11px, calc(130cqw / var(--len)), 17px); }
 .ans .at { font-weight: 900; line-height: 1.12; overflow-wrap: anywhere; }
 .ans .ab { font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-soft); }
 .ans.grab { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -529,7 +532,14 @@ button { cursor: pointer; }
 .mode-line b { color: var(--on-grass); }
 .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .people li { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.people .who { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
 .people li.off { opacity: .55; }
+/* muita gente: duas colunas, e o papel de cada um embaixo do nome */
+.many-people { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
+.many-people li { flex-wrap: wrap; gap: 0 10px; }
+.many-people .who { flex: 1; }
+.many-people .meta { flex-basis: 100%; padding-left: 38px; line-height: 1.2; }
+.many-people .meta:empty { display: none; }
 .people .meta { font-size: 13px; font-weight: 700; color: var(--on-grass-soft); }
 /* convidar e trocar de jogo, lado a lado */
 .convite { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }

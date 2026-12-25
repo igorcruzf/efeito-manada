@@ -20,13 +20,12 @@
   'use strict';
 
   const MIN_PLAYERS = 3;
-  const MAX_PLAYERS = 20;
   const ROUND_OPTIONS = [10, 15, 20, 30];
   const DEFAULT_ROUNDS = 15;
   const MAX_ANSWER = 40;
   const IN_GAME = ['answer', 'show', 'compare', 'result'];
   const MODES = ['mesa', 'online'];
-  const RULES = 2;
+  const RULES = 3;
   const COLORS = ['#FFD84D', '#7FE3B8', '#FF9CC2', '#8FCBFF', '#FFB36B', '#C7A6FF', '#B6E86A', '#FF8C7A', '#6FE0E8', '#F2C2FF', '#E8D9A0', '#A8F0D8', '#F7A8A8', '#9FD3FF', '#D8F28A', '#FFC9E0', '#B5B9FF', '#FFE08A', '#9CE6C6', '#E0B8FF'];
 
   // Palavras que não mudam a resposta: "O Flamengo" é "Flamengo", "uma pizza de calabresa" é
@@ -241,7 +240,7 @@
       // suba RULES quando mudar o resultado de algum evento (celulares com versões diferentes
       // divergiriam). Mudar o banco de perguntas também muda a versão, sozinho.
       version: RULES * 100000 + bankPrint(questions),
-      maxPlayers: MAX_PLAYERS,
+      // sem maxPlayers: entra quem quiser
 
       setup() {
         return {
@@ -480,7 +479,7 @@
     return view;
   }
 
-  const api = { definition, viewFor, GameError, answerKey, herdOf, MODES, MIN_PLAYERS, MAX_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS };
+  const api = { definition, viewFor, GameError, answerKey, herdOf, MODES, MIN_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ManadaGame = api;
 })(typeof window !== 'undefined' ? window : globalThis);

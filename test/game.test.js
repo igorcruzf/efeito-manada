@@ -14,6 +14,8 @@ function table(names, mode = 'online') {
   const events = [];
   let ts = 0;
   let seq = 0;
+  let last = null;
+  let seen = -1;
   const push = (type, by, data) => {
     const ev = { id: `ev${String(++seq).padStart(4, '0')}`, ts: ++ts, by, type, data };
     events.push(ev);
@@ -22,6 +24,7 @@ function table(names, mode = 'online') {
       events.pop();
       throw new Error(d.rejected.get(ev.id));
     }
+    [last, seen] = [d, events.length];
     return d;
   };
   const ids = names.map((n) => n.toLowerCase());
@@ -35,7 +38,8 @@ function table(names, mode = 'online') {
     act: (by, type, data) =>
       push(type, by, STEPPED.includes(type) ? { step: t.st.step, ...(['count', 'close'].includes(type) ? { rev: t.st.rev } : {}), ...data } : data),
     get d() {
-      return Salas.derive(GAME, events);
+      if (seen !== events.length) [last, seen] = [Salas.derive(GAME, events), events.length]; // com mesa cheia, refazer a cada consulta demora
+      return last;
     },
     get st() {
       return t.d.state;
@@ -363,4 +367,27 @@ test('quem entra ou sai depois do fim não muda a classificação', () => {
   t.push('$leave', 'ana', { player: 'ana' });
   assert.deepEqual(ranked(), atTheEnd);
   assert.ok(t.view('bia').players.some((p) => p.id === 'zeca'), 'mas já está na sala para a próxima');
+});
+
+test('sem limite de pessoas: uma partida inteira com 40, nos dois jeitos', () => {
+  const names = Array.from({ length: 40 }, (_, i) => `Pessoa${i}`);
+  for (const mode of ['mesa', 'online']) {
+    const t = table(names, mode);
+    assert.equal(t.d.roster.active().length, 40);
+    t.act('pessoa0', 'setRounds', { rounds: 10 });
+    t.act('pessoa0', 'start');
+    for (let round = 0; round < 10; round++) {
+      // três ficam fora da manada, e são sempre os mesmos
+      t.answerAll(Object.fromEntries(t.ids.map((id, i) => [id, i < 3 ? `só eu ${i}` : 'pizza'])));
+      if (mode === 'online') {
+        t.count();
+        t.act('pessoa5', 'next');
+      } else {
+        for (const id of t.ids.slice(0, 3)) t.act('pessoa9', 'mark', { player: id, on: true });
+        t.act('pessoa9', 'close');
+      }
+    }
+    assert.equal(t.st.phase, 'end');
+    assert.deepEqual(t.view('pessoa0').ranked.map((p) => p.cows), names.map((_, i) => (i < 3 ? 10 : 0)));
+  }
 });
