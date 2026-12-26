@@ -5,7 +5,7 @@
   "main": "dev-server.js",
   "scripts": {
     "start": "node dev-server.js",
-    "test": "node --test test/game.test.js"
+    "test": "node --test test/game.test.js test/resultados.test.js"
   },
   "engines": {
     "node": ">=18"

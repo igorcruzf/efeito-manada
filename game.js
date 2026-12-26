@@ -410,6 +410,15 @@
     };
   }
 
+  /** Menos vaquinhas vence. Dois ou mais com o mesmo tanto, no topo, empatam. */
+  function results(st) {
+    if (st.phase !== 'end' || st.early || !st.history.length) return null;
+    const cows = (id) => st.cows[id] || 0;
+    const best = Math.min(...st.ranked.map(cows));
+    const top = st.ranked.filter((id) => cows(id) === best);
+    return { by: Object.fromEntries(st.ranked.map((id) => [id, !top.includes(id) ? 'lost' : top.length > 1 ? 'tied' : 'won'])) };
+  }
+
   // ---------- visão de cada jogador (ninguém vê a resposta dos outros antes da revelação) ----------
 
   // Quem vai levar vaquinha por não ter respondido (ausente): para as telas avisarem antes.
@@ -479,7 +488,7 @@
     return view;
   }
 
-  const api = { definition, viewFor, GameError, answerKey, herdOf, MODES, MIN_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS };
+  const api = { definition, results, viewFor, GameError, answerKey, herdOf, MODES, MIN_PLAYERS, ROUND_OPTIONS, DEFAULT_ROUNDS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ManadaGame = api;
 })(typeof window !== 'undefined' ? window : globalThis);

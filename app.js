@@ -12,6 +12,7 @@
     live: ['answer', 'show', 'compare', 'result'],
     avatar: true,
     view,
+    results: ManadaGame.results,
     own: () => ({
       showTab: 'placa', // na mesa: 'placa' (celular deitado com a resposta) ou 'cows' (dar vaquinhas)
       pick: null, // nos cercados: a resposta tocada, esperando para onde vai
