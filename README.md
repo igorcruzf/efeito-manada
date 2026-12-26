@@ -28,7 +28,7 @@ Site 100% estático (GitHub Pages). A partida não mora em nenhum celular espec�
 | `game.js` | Regras, placar e o que cada jogador pode ver |
 | `vendor/salas.js` | Biblioteca de salas (cópia de `lib/dist/salas.js` do repositório do backend) |
 | `app.js` | Telas |
-| `/mesa.js`, `/base.js` | Da [Igoteca](https://github.com/igorcruzf/igorcruzf.github.io), os mesmos em todos os jogos: a aba "Mesa"; a sala, os toques e a arrumação das telas |
+| `/mesa.js`, `/avatar.js`, `/base.js` | Da [Igoteca](https://github.com/igorcruzf/igorcruzf.github.io), os mesmos em todos os jogos: a aba "Mesa"; o avatar de cada pessoa; a sala, os toques e a arrumação das telas |
 | `perguntas.js` | Banco de perguntas (edite à vontade) |
 
 ## Rodar localmente
@@ -38,4 +38,4 @@ npm start   # http://localhost:3000
 npm test
 ```
 
-`/mesa.js` e `/base.js` vêm da pasta `igorcruzf.github.io`, se ela estiver ao lado desta, ou do site.
+`/mesa.js`, `/avatar.js` e `/base.js` vêm da pasta `igorcruzf.github.io`, se ela estiver ao lado desta, ou do site.

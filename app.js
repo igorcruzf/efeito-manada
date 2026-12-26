@@ -6,10 +6,11 @@
   const QUESTIONS = window.MANADA_PERGUNTAS;
   const COW = '🐄';
 
-  const { S, $app, h, plural, list, initial, ask, toast, buzz, act, rest, render, isHost, trocaBtn, resumeBox, homeForm, start } = Base.game({
+  const { S, $app, h, plural, list, ask, toast, buzz, act, rest, render, isHost, trocaBtn, resumeBox, homeForm, avatarBox, faceOf, start } = Base.game({
     game: ManadaGame.definition(QUESTIONS),
     title: 'Efeito manada',
     live: ['answer', 'show', 'compare', 'result'],
+    avatar: true,
     view,
     own: () => ({
       showTab: 'placa', // na mesa: 'placa' (celular deitado com a resposta) ou 'cows' (dar vaquinhas)
@@ -80,7 +81,7 @@
 
   // ---------- componentes ----------
 
-  const dot = (p, text) => `<span class="dot" style="--c:${p ? p.color : '#ddd'}">${text || initial(p && p.name)}</span>`;
+  const dot = (p, done) => `<span class="dot" style="--c:${p ? p.color : '#ddd'}">${faceOf(p)}${done ? '<i class="tick">✓</i>' : ''}</span>`;
   const waiting = (txt) => `<div class="waiting-text"><span>${txt}<span class="dots" aria-hidden="true"></span></span></div>`;
 
   function progressView(st) {
@@ -94,7 +95,7 @@
 
   const TWO_LINES = 20; // bolinhas que cabem em duas fileiras
 
-  // Pasto: cada pessoa é uma bolinha com a inicial, e embaixo as vaquinhas que já ganhou. Se não couber, aparecem primeiro
+  // Pasto: cada pessoa é uma bolinha com o rosto do avatar, e embaixo as vaquinhas que já ganhou. Se não couber, aparecem primeiro
   // você, quem ainda pensa e quem acabou de ganhar vaquinha, e o resto vira um número. A aba "Mesa" tem todo mundo.
   function pastoView(st) {
     const answering = st.phase === 'answer';
@@ -109,7 +110,7 @@
       const doing = !answering ? '' : p.answered ? ', respondeu' : p.away ? ', ausente' : ', pensando';
       const label = h(`${p.name}${p.id === st.me ? ' (você)' : ''}, ${cowsText(p.cows)}${doing}`);
       const cls = [p.online ? '' : 'off', answering && !p.answered ? 'pending' : '', got.includes(p.id) ? 'got' : '', p.id === st.me ? 'me' : ''].filter(Boolean).join(' ');
-      return `<li class="${cls}" title="${label}" aria-label="${label}">${dot(p, answering && p.answered ? '✓' : '')}<span>${p.cows ? `${COW}${p.cows}` : '0'}</span></li>`;
+      return `<li class="${cls}" title="${label}" aria-label="${label}">${dot(p, answering && p.answered)}<span>${p.cows ? `${COW}${p.cows}` : '0'}</span></li>`;
     });
     const done = st.players.filter((p) => p.answered).length;
     const total = st.players.filter((p) => p.answered || !p.away).length;
@@ -176,6 +177,7 @@
       </header>
       ${resumeBox()}
       ${homeForm()}
+      ${avatarBox()}
       <details class="howto"><summary>Como se joga</summary>${rules(true)}</details>
       <a class="igoteca-link" href="https://igorcruzf.github.io/">Mais jogos na <b>Igoteca</b></a>`;
   }
