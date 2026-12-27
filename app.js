@@ -202,7 +202,7 @@
         <div class="block">
           <p class="section-title">${plural(st.players.length, 'pessoa', 'pessoas')} na sala</p>
           <ul class="people${st.players.length > TWO_LINES ? ' many-people' : ''}">${st.players
-            .map((p) => `<li class="${p.online && !p.away ? '' : 'off'}">${dot(p)}<span class="who">${h(p.name)}</span><span class="meta">${[p.id === st.me ? 'você' : '', p.id === st.hostId ? 'organiza' : '', p.away ? 'ausente' : p.online ? '' : 'sem conexão'].filter(Boolean).join(', ')}</span></li>`)
+            .map((p) => `<li data-pessoa="${h(p.id)}" class="${p.online && !p.away ? '' : 'off'}">${dot(p)}<span class="who">${h(p.name)}</span><span class="meta">${[p.id === st.me ? 'você' : '', p.id === st.hostId ? 'organiza' : '', p.away ? 'ausente' : p.online ? '' : 'sem conexão'].filter(Boolean).join(', ')}</span></li>`)
             .join('')}</ul>
         </div>
       </section>
